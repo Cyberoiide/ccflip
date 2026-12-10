@@ -18,11 +18,16 @@ chmod +x bin/ccflip bin/ccflip-watch bin/claude-shim statusline.sh
 # later tool prepending ~/.local/bin cannot put the native binary first again.
 mkdir -p "$HOME/.local/lib/ccflip-shim"
 ln -sf "$PWD/bin/claude-shim" "$HOME/.local/lib/ccflip-shim/claude"
+tmp=""; trap 'rm -f "$tmp"' EXIT
 for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do
     [[ -f "$rc" ]] || continue
     tmp=$(mktemp)
-    # awk drops the old block and terminates a missing final newline.
-    awk '/^# >>> ccflip shim >>>$/ {s=1} !s; /^# <<< ccflip shim <<<$/ {s=0}' "$rc" > "$tmp"
+    # awk drops the old block and terminates a missing final newline. A start
+    # marker with no end marker fails, so the rest of the rc is never dropped.
+    if ! awk '/^# >>> ccflip shim >>>$/ {s=1} !s; /^# <<< ccflip shim <<<$/ {s=0} END {exit s}' "$rc" > "$tmp"; then
+        echo "install.sh: unterminated ccflip shim block in $rc; left it unchanged" >&2
+        rm -f "$tmp"; continue
+    fi
     cat >> "$tmp" <<'EOF'
 # >>> ccflip shim >>>
 export PATH="$HOME/.local/lib/ccflip-shim:$PATH"

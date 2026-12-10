@@ -34,7 +34,8 @@ printf '# mine\nexport PATH="$HOME/.local/bin:$PATH"\n' > "$H/.bashrc"; chmod 60
 
 export OUT="$T/out" CALLS="$T/calls"
 BASE="$H/.local/bin:$F:/usr/bin:/bin" # native-first original PATH
-install() { env -i HOME="$H" PATH="$BASE" OUT="$OUT" CALLS="$CALLS" bash "$REPO/install.sh" >/dev/null; }
+export TMPDIR="$T/tmp"; mkdir -p "$TMPDIR" # installer scratch must not leak
+install() { env -i HOME="$H" PATH="$BASE" OUT="$OUT" CALLS="$CALLS" TMPDIR="$TMPDIR" bash "$REPO/install.sh" >/dev/null; }
 fail() { echo "FAIL($1)"; shift; [[ $# -gt 0 ]] && cat "$@"; exit 1; }
 blocks() { grep -c '^# >>> ccflip shim >>>$' "$1"; }
 
@@ -81,4 +82,18 @@ for v in CCFLIP_ROUTED=1 CLAUDE_CONFIG_DIR=/x CLAUDE_CODE_USE_BEDROCK=1; do
     grep -q '^VIA=native ' "$OUT" || fail "bypass $v" "$OUT"
     [[ $v == CCFLIP_ROUTED=1 ]] || grep -q 'ROUTED=unset' "$OUT" || fail "bypass-unrouted $v" "$OUT"
 done
+[[ -z $(ls -A "$TMPDIR") ]] || fail tmp-cleaned-ok
+
+# Start marker without end marker: rc left byte-for-byte, install continues.
+printf '# mine\n# >>> ccflip shim >>>\nexport KEEP=1\nalias ll="ls -l"\n' > "$H/.bashrc"
+cp "$H/.bashrc" "$T/bashrc.want"
+install 2>"$T/err"
+cmp -s "$H/.bashrc" "$T/bashrc.want" || fail unmatched-kept "$H/.bashrc"
+grep -q 'unterminated ccflip shim block' "$T/err" || fail unmatched-warn "$T/err"
+[[ $(blocks "$H/.zshrc") == 1 ]] || fail unmatched-other-rc "$H/.zshrc"
+
+# A failing rc write aborts install; its mktemp file is still removed.
+chmod 400 "$T/dot/zshrc"
+! install 2>/dev/null || fail readonly-should-fail
+[[ -z $(ls -A "$TMPDIR") ]] || fail tmp-cleaned-on-failure
 echo OK
