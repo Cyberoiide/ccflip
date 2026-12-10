@@ -1,5 +1,8 @@
 [Unit]
 Description=Push fresh AWS SSO tokens to headless hosts (SSO_GUARD_PUSH)
+# A login writes the cache in bursts; the default 5-starts-in-10s limit would
+# fail sso-push.path. The path unit keeps its own trigger limit (systemd >= 250).
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
