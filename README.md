@@ -208,12 +208,12 @@ its own trigger limit (200 per 2 s since systemd 250). A write that lands
 while a push is still running can be missed; the next write picks it up.
 
 Upgrading from a unit without that line: install it in your user unit dir
-(normally `~/.config/systemd/user`), then clear the failure and push the
-tokens already on disk. Safe to re-run: the quoted glob matching nothing is
-not an error.
+(`$XDG_CONFIG_HOME/systemd/user`, normally `~/.config/systemd/user`), then
+clear the failure and push the tokens already on disk. Safe to re-run: the
+quoted glob matching nothing is not an error.
 
 ```bash
-cp systemd/sso-push.service ~/.config/systemd/user/
+cp systemd/sso-push.service "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/"
 systemctl --user daemon-reload
 systemctl --user reset-failed 'sso-push.*'
 systemctl --user restart sso-push.path
