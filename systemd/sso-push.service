@@ -3,4 +3,7 @@ Description=Push fresh AWS SSO tokens to headless hosts (SSO_GUARD_PUSH)
 
 [Service]
 Type=oneshot
+# A login writes the cache in bursts; without this wait each write restarts the
+# service and it hits systemd's 5-starts-in-10s limit, failing sso-push.path.
+ExecStartPre=/usr/bin/sleep 3
 ExecStart=%h/.local/bin/sso-guard push

@@ -199,6 +199,12 @@ can't refresh, so it never rotates ours. The guard pushes again 2 min before a
 session ends, and the host banks its own used profiles then, like here. The
 host stays logged in exactly while this machine does. When this machine
 sleeps through a session end, the host's session lapses until it wakes.
+The service waits 3 s before pushing, so a login's burst of cache writes
+becomes one push instead of tripping systemd's start limit, which leaves
+`sso-push.path` failed and the host without fresh tokens. Upgrading: copy
+`systemd/sso-push.service` again, then `systemctl --user daemon-reload &&
+systemctl --user reset-failed sso-push.path sso-push.service &&
+systemctl --user restart sso-push.path`.
 
 ## Gotchas
 
