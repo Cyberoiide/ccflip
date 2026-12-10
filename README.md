@@ -199,12 +199,26 @@ can't refresh, so it never rotates ours. The guard pushes again 2 min before a
 session ends, and the host banks its own used profiles then, like here. The
 host stays logged in exactly while this machine does. When this machine
 sleeps through a session end, the host's session lapses until it wakes.
-The service waits 3 s before pushing, so a login's burst of cache writes
-becomes one push instead of tripping systemd's start limit, which leaves
-`sso-push.path` failed and the host without fresh tokens. Upgrading: copy
-`systemd/sso-push.service` again, then `systemctl --user daemon-reload &&
-systemctl --user reset-failed sso-push.path sso-push.service &&
-systemctl --user restart sso-push.path`.
+
+A login writes the cache several times in a few seconds, and each write
+starts a push. `sso-push.service` sets `StartLimitIntervalSec=0`, so such a
+burst no longer trips systemd's default 5-starts-in-10s limit (which failed
+`sso-push.path` and left the host without fresh tokens). The path unit keeps
+its own trigger limit (200 per 2 s since systemd 250). A write that lands
+while a push is still running can be missed; the next write picks it up.
+
+Upgrading from a unit without that line: install it in your user unit dir
+(normally `~/.config/systemd/user`), then clear the failure and push the
+tokens already on disk. Safe to re-run: the quoted glob matching nothing is
+not an error.
+
+```bash
+cp systemd/sso-push.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user reset-failed 'sso-push.*'
+systemctl --user restart sso-push.path
+systemctl --user start sso-push.service   # push the tokens already on disk now
+```
 
 ## Gotchas
 
