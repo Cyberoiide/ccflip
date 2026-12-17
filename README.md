@@ -92,8 +92,21 @@ Policy routing is the default; explicit picks are always available:
 
 Some spawners can't be pointed at ccflip (t3code's remote server ignores
 the desktop app's binary path). `bin/claude-shim`, installed as `claude`
-in a PATH dir that precedes the real binary (e.g. `~/.npm-global/bin`),
-routes any bare `claude` invocation through ccflip. It passes straight
+in a PATH dir that precedes the real binary, routes any bare `claude`
+invocation through ccflip.
+
+`install.sh` links it as `~/.local/lib/ccflip-shim/claude` (the native
+`~/.local/bin/claude` is left alone) and puts a marked
+`# >>> ccflip shim >>>` PATH block at the end of `~/.zshrc` and
+`~/.bashrc` (only those that exist). Each re-run moves that block back to
+the end, so a tool that later prepends `~/.local/bin` can't put the native
+binary first again — re-run `./install.sh` after such a tool edits your rc.
+New shells pick it up; in an open shell run `exec zsh` (or
+`source ~/.bashrc`). Check with `command -v claude`, which should print
+`~/.local/lib/ccflip-shim/claude`. Processes already running (e.g. a
+t3code server) keep the PATH they started with until restarted.
+
+It passes straight
 through to the real binary when the caller already chose: `CCFLIP_ROUTED`
 (ccflip descendants), `CLAUDE_CONFIG_DIR` (a `cswap run` session), or
 `CLAUDE_CODE_USE_BEDROCK` (forced Bedrock).
