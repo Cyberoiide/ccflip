@@ -245,6 +245,9 @@ switch_tick() { # $1=list json
         cwd=$(readlink "$p/cwd" 2>/dev/null) || continue
         [[ "$cwd" == *claude-mem* ]] && continue
         envs=$(tr '\0' '\n' < "$p/environ" 2>/dev/null) || continue
+        # A gateway (magpie) routes this session, not the ccflip account:
+        # killing it only fails the turn with exit 143.
+        grep -q '^ANTHROPIC_BASE_URL=' <<<"$envs" && continue
 
         cfg=$(grep -m1 '^CLAUDE_CONFIG_DIR=' <<<"$envs" | cut -d= -f2- || true)
         if grep -q '^CLAUDE_CODE_USE_BEDROCK=' <<<"$envs"; then
